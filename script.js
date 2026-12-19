@@ -1,5 +1,5 @@
 /* ===== EDIT YOUR CONTENT HERE (dates are YYYY-MM-DD) ===== */
-const JOIN_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSemDxpG6A4MphQ-z3uUKhKL52YmM3xD-DwY3mNa1OdOaBJ0aw/viewform"; // paste your Google Form share link
+const JOIN_FORM = ""; // paste your Google Form share link
 
 const EVENTS = [
   // { title: "Beach clean-up", start: "2027-01-15", end: "2027-01-15", place: "Cox's Bazar", text: "Short description." },
@@ -38,7 +38,7 @@ const nice = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day:
 function el(tag, text, cls) { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 function anchor(text, href, cls) { const a = el("a", text, cls); a.href = href; return a; }
 
-const PAGES = [["Home", "index.html"], ["Events", "events.html"], ["Media", "media.html"], ["Achievements", "achievements.html"], ["Our Promise", "promise.html"]];
+const PAGES = [["Home", "index.html"], ["Events", "events.html"], ["News", "news.html"], ["Media", "media.html"], ["Achievements", "achievements.html"], ["Our Promise", "promise.html"]];
 const here = location.pathname.split("/").pop() || "index.html";
 
 const brand = anchor("", "index.html", "brand");
@@ -49,6 +49,17 @@ const nav = el("nav");
 PAGES.forEach(([t, h]) => { const a = anchor(t, h); if (h === here) a.className = "active"; nav.append(a); });
 $("site-header").append(brand, menuBtn, nav);
 menuBtn.addEventListener("click", () => menuBtn.setAttribute("aria-expanded", nav.classList.toggle("open")));
+
+
+/* Moving headline bar under the menu (reads from NEWS above) */
+const tick = el("a", "", "ticker"); tick.href = "news.html"; tick.title = "Read all news";
+const tlabel = el("span", "Latest news", "ticker-label");
+const track = el("div", "", "ticker-track");
+const heads = [...NEWS].sort((a, b) => b.date.localeCompare(a.date)).map((n) => `${nice(n.date)}: ${n.title}`);
+const line = (heads.length ? heads : ["Welcome to Blue Ocean Bangladesh"]).join("   ◆   ") + "   ◆   ";
+track.append(el("span", line), el("span", line));
+tick.append(tlabel, track);
+if (here !== "news.html") $("site-header").after(tick); // hidden on the News page itself
 
 const foot = $("site-footer");
 const flogo = el("img"); flogo.src = "logo.png"; flogo.alt = "Blue Ocean Bangladesh logo";
@@ -81,3 +92,23 @@ if ($("gallery")) {
 }
 if ($("promiseList")) PROMISES.forEach(([t, d]) => { const li = el("li"); const box = el("div"); box.append(el("h3", t), el("p", d)); li.append(box); $("promiseList").append(li); });
 if ($("joinBox")) $("joinBox").append(JOIN_FORM ? anchor("Fill in the joining form", JOIN_FORM, "btn") : el("p", "The joining form opens soon."));
+
+/* ===== Motion: bubbles, count-up, reveal on scroll ===== */
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calm) {
+  document.querySelectorAll(".hero").forEach((h) => {
+    for (let i = 0; i < 12; i++) {
+      const b = el("span", "", "bubble"), s = 8 + Math.random() * 34;
+      b.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${8 + Math.random() * 10}s;animation-delay:-${Math.random() * 12}s`;
+      h.append(b);
+    }
+  });
+  const io = new IntersectionObserver((list) => list.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    io.unobserve(e.target);
+    const n = e.target.querySelector("[data-count]");
+    if (n) { const to = +n.dataset.count; let v = 0; const t = setInterval(() => { v += Math.ceil(to / 30); if (v >= to) { v = to; clearInterval(t); } n.textContent = v; }, 30); }
+  }), { threshold: 0.15 });
+  document.querySelectorAll(".card, .stats div, .road li, h2, .promises li, .gallery figure").forEach((n) => { n.classList.add("reveal"); io.observe(n); });
+}
